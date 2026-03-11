@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>משחק סריקות עץ בינארי</title>
+<style>
+  :root{
+    --bg:#eef4ff;
+    --card:#ffffff;
+    --text:#1f2937;
+    --muted:#667085;
+    --primary:#2563eb;
+    --primary2:#1d4ed8;
+    --accent:#7c3aed;
+    --good:#15803d;
+    --bad:#b91c1c;
+    --line:#cbd5e1;
+    --border:#dbe7f4;
+    --shadow:0 14px 34px rgba(37,99,235,.10);
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:Arial,Helvetica,sans-serif;background:linear-gradient(180deg,#eef6ff,#f8fbff);color:var(--text)}
+  .wrap{max-width:1250px;margin:0 auto;padding:22px}
+  .hero,.panel{background:var(--card);border:1px solid var(--border);border-radius:24px;box-shadow:var(--shadow)}
+  .hero{padding:22px;margin-bottom:18px}
+  .panel{padding:18px}
+  h1{margin:0 0 8px;font-size:34px}
+  .sub{margin:0;color:var(--muted);line-height:1.7}
+  .grid{display:grid;grid-template-columns:390px 1fr;gap:18px}
+  .panel h2{margin:0 0 12px;font-size:23px}
+  .row{display:grid;gap:10px;margin-bottom:12px}
+  .buttonRow{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:12px}
+  button{border:none;border-radius:16px;padding:12px 14px;font-size:15px;font-weight:700;cursor:pointer;transition:.15s transform,.15s opacity,.15s background}
+  button:hover{transform:translateY(-1px)}
+  .primary{background:var(--primary);color:white}
+  .primary:hover{background:var(--primary2)}
+  .secondary{background:#ede9fe;color:#5b21b6}
+  .ghost{background:#f3f4f6;color:#374151}
+  .modeBtn.active,.levelBtn.active{outline:3px solid rgba(37,99,235,.18)}
+  .status{margin:14px 0;padding:13px 14px;border-radius:16px;border:1px solid var(--border);background:#f8fbff;line-height:1.7}
+  .good{background:#f0fdf4;border-color:#bbf7d0;color:var(--good)}
+  .bad{background:#fef2f2;border-color:#fecaca;color:var(--bad)}
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:12px 0}
+  .stat{background:#f8fbff;border:1px solid var(--border);border-radius:16px;padding:12px;text-align:center}
+  .num{font-size:26px;font-weight:800;color:var(--primary)}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;min-height:42px}
+  .chip{background:#eef2ff;color:#3730a3;border-radius:999px;padding:8px 10px;font-weight:700;font-size:14px}
+  .tips{background:#fafcff;border:1px dashed var(--border);border-radius:16px;padding:12px;line-height:1.8;color:var(--muted);margin-top:12px}
+  .tag{display:inline-block;background:#eff6ff;color:#1d4ed8;border-radius:999px;padding:6px 10px;font-weight:700;margin-bottom:6px}
+  svg{width:100%;height:640px;border-radius:20px;border:1px solid var(--border);background:linear-gradient(180deg,#fbfdff,#f6fbff)}
+  .edge{stroke:#94a3b8;stroke-width:4}
+  .node circle{fill:#fff;stroke:var(--primary);stroke-width:4;transition:.15s;filter:drop-shadow(0 8px 14px rgba(37,99,235,.08))}
+  .node text{text-anchor:middle;dominant-baseline:middle;font-weight:800;font-size:22px;fill:#111827;pointer-events:none}
+  .node:hover circle{fill:#eff6ff}
+  .node.done circle{fill:#dcfce7;stroke:var(--good)}
+  .node.current circle{fill:#dbeafe;stroke:#1d4ed8}
+  .node.wrong circle{fill:#fee2e2;stroke:var(--bad)}
+  .node.answer circle{fill:#ede9fe;stroke:var(--accent)}
+  .seqline{margin-top:10px;font-size:15px;color:var(--muted);line-height:1.7}
+  .footer{margin-top:12px;font-size:14px;color:var(--muted)}
+  @media (max-width:950px){
+    .grid{grid-template-columns:1fr}
+    svg{height:520px}
+    h1{font-size:28px}
+    .stats{grid-template-columns:repeat(2,1fr)}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="hero">
+    <h1>משחק סריקות עץ בינארי</h1>
+    <p class="sub">בוחרים סוג סריקה, רמת קושי וצורת עץ בינארי, ואז לוחצים על הצמתים לפי הסדר הנכון. כל העצים במשחק הם עצים בינאריים בלבד — לכל צומת יש לכל היותר שני ילדים.</p>
+  </div>
+
+  <div class="grid">
+    <div class="panel">
+      <h2>שליטה במשחק</h2>
+
+      <div class="buttonRow">
+        <button class="primary modeBtn" id="preBtn">תחילית — Preorder</button>
+        <button class="primary modeBtn" id="inBtn">אמצעית — Inorder</button>
+        <button class="primary modeBtn" id="postBtn">סופית — Postorder</button>
+      </div>
+
+      <div class="buttonRow">
+        <button class="secondary levelBtn" id="easyBtn">קל</button>
+        <button class="secondary levelBtn" id="mediumBtn">בינוני</button>
+        <button class="secondary levelBtn" id="hardBtn">קשה</button>
+      </div>
+
+      <div class="buttonRow">
+        <button class="ghost" id="newBtn">עץ חדש</button>
+        <button class="ghost" id="resetBtn">נקה ניסיון</button>
+        <button class="ghost" id="answerBtn">הצג תשובה</button>
+        <button class="ghost" id="hideBtn">הסתר תשובה</button>
+      </div>
+
+      <div id="status" class="status">בחרי סוג סריקה כדי להתחיל.</div>
+
+      <div class="stats">
+        <div class="stat"><div>ניקוד</div><div id="score" class="num">0</div></div>
+        <div class="stat"><div>רצף הצלחות</div><div id="streak" class="num">0</div></div>
+        <div class="stat"><div>שלב</div><div id="step" class="num">0/0</div></div>
+        <div class="stat"><div>טיימר</div><div id="timer" class="num">0</div></div>
+      </div>
+
+      <div class="tag" id="modeTag">עדיין לא נבחרה סריקה</div>
+      <div class="tag" id="levelTag">רמת קושי: קל</div>
+      <div class="tag" id="shapeTag">סוג עץ: מלא</div>
+
+      <div class="chips" id="chips"></div>
+
+      <div class="tips">
+        <strong>תזכורת:</strong><br>
+        תחילית: שורש ← שמאל ← ימין<br>
+        אמצעית: שמאל ← שורש ← ימין<br>
+        סופית: שמאל ← ימין ← שורש<br><br>
+        <strong>רמות העץ:</strong><br>
+        קל — 3 רמות<br>
+        בינוני — 4 רמות<br>
+        קשה — 5 רמות
+      </div>
+
+      <div class="footer">בכל רמה מתקבלים כמה מבנים שונים של עץ בינארי: מלא, שמאלי, ימני, זיגזג ומעורב. אין במשחק עצים מסוג אחר.</div>
+    </div>
+
+    <div class="panel">
+      <h2>לוח המשחק</h2>
+      <svg id="svg" viewBox="0 0 900 640" aria-label="binary tree"></svg>
+      <div class="seqline" id="seqLine">כאן יופיע רצף התשובה כשתבחרי להציג אותו.</div>
+    </div>
+  </div>
+</div>
+
+<script>
+class Node {
+  constructor(value, left=null, right=null) {
+    this.value = value;
+    this.left = left;
+    this.right = right;
+  }
+}
+
+const svg = document.getElementById('svg');
+const chipsEl = document.getElementById('chips');
+const statusEl = document.getElementById('status');
+const scoreEl = document.getElementById('score');
+const streakEl = document.getElementById('streak');
+const stepEl = document.getElementById('step');
+const timerEl = document.getElementById('timer');
+const modeTag = document.getElementById('modeTag');
+const levelTag = document.getElementById('levelTag');
+const shapeTag = document.getElementById('shapeTag');
+const seqLine = document.getElementById('seqLine');
+
+let root = null;
+let positions = new Map();
+let groups = new Map();
+let mode = null;
+let expected = [];
+let clicked = [];
+let score = 0;
+let streak = 0;
+let showAnswerMode = false;
+let currentLevel = 'easy';
+let currentShape = 'full';
+let timer = 0;
+let timerInterval = null;
+
+const LEVELS = {
+  easy:   { label: 'קל',    nodes: 7 },
+  medium: { label: 'בינוני', nodes: 10 },
+  hard:   { label: 'קשה',   nodes: 15 }
+};
+
+const SHAPES = {
+  full: 'מלא',
+  leftHeavy: 'שמאלי',
+  rightHeavy: 'ימני',
+  zigzag: 'זיגזג',
+  mixed: 'מעורב'
+};
+
+function randomValues(n) {
+  const s = new Set();
+  while (s.size < n) s.add(Math.floor(Math.random() * 89) + 10);
+  return [...s];
+}
+
+function cloneFromAdjacency(values, adj) {
+  const nodes = values.map(v => new Node(v));
+  for (const [parentIdx, leftIdx, rightIdx] of adj) {
+    if (leftIdx !== null) nodes[parentIdx].left = nodes[leftIdx];
+    if (rightIdx !== null) nodes[parentIdx].right = nodes[rightIdx];
+  }
+  return nodes[0];
+}
+
+function getShapeForLevel(level) {
+  const pool = {
+    easy: ['full', 'leftHeavy', 'rightHeavy', 'zigzag', 'mixed'],
+    medium: ['full', 'leftHeavy', 'rightHeavy', 'zigzag', 'mixed'],
+    hard: ['full', 'leftHeavy', 'rightHeavy', 'zigzag', 'mixed']
+  };
+  const arr = pool[level];
+  return arr[Math.floor(Math.random() * arr.length)];
+}
+
+function buildTree(level) {
+  const shape = getShapeForLevel(level);
+  currentShape = shape;
+  const values = randomValues(LEVELS[level].nodes);
+
+  if (level === 'easy') {
+    const shapes = {
+      full: [
+        [0,1,2],[1,3,4],[2,5,6]
+      ],
+      leftHeavy: [
+        [0,1,2],[1,3,4],[2,5,null]
+      ],
+      rightHeavy: [
+        [0,1,2],[1,null,3],[2,4,5],[5,null,6]
+      ],
+      zigzag: [
+        [0,1,2],[1,null,3],[2,4,null],[3,5,null],[4,null,6]
+      ],
+      mixed: [
+        [0,1,2],[1,3,null],[2,4,5],[5,6,null]
+      ]
+    };
+    return cloneFromAdjacency(values, shapes[shape]);
+  }
+
+  if (level === 'medium') {
+    const shapes = {
+      full: [
+        [0,1,2],[1,3,4],[2,5,6],[3,7,8],[4,9,null]
+      ],
+      leftHeavy: [
+        [0,1,2],[1,3,4],[2,5,null],[3,6,7],[4,8,null],[6,9,null]
+      ],
+      rightHeavy: [
+        [0,1,2],[1,null,3],[2,4,5],[3,null,6],[5,7,8],[8,null,9]
+      ],
+      zigzag: [
+        [0,1,2],[1,null,3],[2,4,null],[3,5,null],[4,null,6],[5,7,null],[6,null,8],[8,9,null]
+      ],
+      mixed: [
+        [0,1,2],[1,3,4],[2,null,5],[3,6,null],[4,null,7],[5,8,9]
+      ]
+    };
+    return cloneFromAdjacency(values, shapes[shape]);
+  }
+
+  const shapes = {
+    full: [
+      [0,1,2],[1,3,4],[2,5,6],[3,7,8],[4,9,10],[5,11,12],[6,13,14]
+    ],
+    leftHeavy: [
+      [0,1,2],[1,3,4],[2,5,null],[3,6,7],[4,8,null],[5,9,null],[6,10,11],[8,12,null],[10,13,14]
+    ],
+    rightHeavy: [
+      [0,1,2],[1,null,3],[2,4,5],[3,null,6],[5,7,8],[6,null,9],[8,10,11],[9,null,12],[11,13,14]
+    ],
+    zigzag: [
+      [0,1,2],[1,null,3],[2,4,null],[3,5,null],[4,null,6],[5,7,null],[6,null,8],[7,9,null],[8,null,10],[9,11,null],[10,null,12],[11,13,null],[12,null,14]
+    ],
+    mixed: [
+      [0,1,2],[1,3,4],[2,5,6],[3,7,null],[4,null,8],[5,9,10],[6,null,11],[8,12,null],[10,13,14]
+    ]
+  };
+  return cloneFromAdjacency(values, shapes[shape]);
+}
+
+function preorder(node, arr) {
+  if (!node) return;
+  arr.push(node.value);
+  preorder(node.left, arr);
+  preorder(node.right, arr);
+}
+function inorder(node, arr) {
+  if (!node) return;
+  inorder(node.left, arr);
+  arr.push(node.value);
+  inorder(node.right, arr);
+}
+function postorder(node, arr) {
+  if (!node) return;
+  postorder(node.left, arr);
+  postorder(node.right, arr);
+  arr.push(node.value);
+}
+function getOrder(m) {
+  const arr = [];
+  if (m === 'pre') preorder(root, arr);
+  if (m === 'in') inorder(root, arr);
+  if (m === 'post') postorder(root, arr);
+  return arr;
+}
+function flatten(node, arr = []) {
+  if (!node) return arr;
+  arr.push(node);
+  flatten(node.left, arr);
+  flatten(node.right, arr);
+  return arr;
+}
+function collectLevels(rootNode) {
+  const levels = [];
+  const q = [{ node: rootNode, depth: 0 }];
+  while (q.length) {
+    const { node, depth } = q.shift();
+    if (!node) continue;
+    if (!levels[depth]) levels[depth] = [];
+    levels[depth].push(node);
+    if (node.left) q.push({ node: node.left, depth: depth + 1 });
+    if (node.right) q.push({ node: node.right, depth: depth + 1 });
+  }
+  return levels;
+}
+function assignPositions() {
+  positions.clear();
+  const levels = collectLevels(root);
+  const width = 860;
+  const top = 80;
+  const usableHeight = 500;
+  const levelGap = levels.length > 1 ? usableHeight / (levels.length - 1) : 0;
+
+  for (let depth = 0; depth < levels.length; depth++) {
+    const nodesAtLevel = levels[depth];
+    const gap = width / (nodesAtLevel.length + 1);
+    for (let i = 0; i < nodesAtLevel.length; i++) {
+      positions.set(nodesAtLevel[i].value, {
+        x: (i + 1) * gap + 20,
+        y: top + depth * levelGap
+      });
+    }
+  }
+}
+function el(name) { return document.createElementNS('http://www.w3.org/2000/svg', name); }
+function draw() {
+  svg.innerHTML = '';
+  groups.clear();
+  const nodes = flatten(root, []);
+
+  for (const n of nodes) {
+    const p = positions.get(n.value);
+    if (n.left) {
+      const lp = positions.get(n.left.value);
+      const line = el('line');
+      line.setAttribute('x1', p.x);
+      line.setAttribute('y1', p.y + 30);
+      line.setAttribute('x2', lp.x);
+      line.setAttribute('y2', lp.y - 30);
+      line.setAttribute('class', 'edge');
+      svg.appendChild(line);
+    }
+    if (n.right) {
+      const rp = positions.get(n.right.value);
+      const line = el('line');
+      line.setAttribute('x1', p.x);
+      line.setAttribute('y1', p.y + 30);
+      line.setAttribute('x2', rp.x);
+      line.setAttribute('y2', rp.y - 30);
+      line.setAttribute('class', 'edge');
+      svg.appendChild(line);
+    }
+  }
+
+  for (const n of nodes) {
+    const p = positions.get(n.value);
+    const g = el('g');
+    g.setAttribute('class', 'node');
+    g.style.cursor = 'pointer';
+
+    const c = el('circle');
+    c.setAttribute('cx', p.x);
+    c.setAttribute('cy', p.y);
+    c.setAttribute('r', 34);
+
+    const t = el('text');
+    t.setAttribute('x', p.x);
+    t.setAttribute('y', p.y + 2);
+    t.textContent = n.value;
+
+    g.appendChild(c);
+    g.appendChild(t);
+    g.addEventListener('click', () => clickNode(n.value));
+    svg.appendChild(g);
+    groups.set(n.value, g);
+  }
+  refresh();
+}
+function refresh(wrong = null) {
+  for (const [value, g] of groups.entries()) {
+    g.classList.remove('done', 'current', 'wrong', 'answer');
+    if (clicked.includes(value)) g.classList.add('done');
+    if (mode && expected[clicked.length] === value && clicked.length < expected.length) g.classList.add('current');
+    if (wrong === value) g.classList.add('wrong');
+    if (showAnswerMode && expected.includes(value)) g.classList.add('answer');
+  }
+}
+function updateStats() {
+  scoreEl.textContent = score;
+  streakEl.textContent = streak;
+  stepEl.textContent = mode ? `${clicked.length}/${expected.length}` : '0/0';
+  timerEl.textContent = timer;
+}
+function setStatus(html, cls = '') {
+  statusEl.className = 'status';
+  if (cls) statusEl.classList.add(cls);
+  statusEl.innerHTML = html;
+}
+function renderChips() {
+  chipsEl.innerHTML = '';
+  clicked.forEach((v, i) => {
+    const d = document.createElement('div');
+    d.className = 'chip';
+    d.textContent = `${i + 1}. ${v}`;
+    chipsEl.appendChild(d);
+  });
+}
+function setModeLabel() {
+  const map = {
+    pre: 'נבחרה סריקה תחילית',
+    in: 'נבחרה סריקה אמצעית',
+    post: 'נבחרה סריקה סופית'
+  };
+  modeTag.textContent = mode ? map[mode] : 'עדיין לא נבחרה סריקה';
+}
+function setLevelLabel() {
+  levelTag.textContent = `רמת קושי: ${LEVELS[currentLevel].label}`;
+  shapeTag.textContent = `סוג עץ: ${SHAPES[currentShape]}`;
+}
+function setActiveButtons() {
+  document.querySelectorAll('.modeBtn').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.levelBtn').forEach(b => b.classList.remove('active'));
+  if (mode === 'pre') document.getElementById('preBtn').classList.add('active');
+  if (mode === 'in') document.getElementById('inBtn').classList.add('active');
+  if (mode === 'post') document.getElementById('postBtn').classList.add('active');
+  if (currentLevel === 'easy') document.getElementById('easyBtn').classList.add('active');
+  if (currentLevel === 'medium') document.getElementById('mediumBtn').classList.add('active');
+  if (currentLevel === 'hard') document.getElementById('hardBtn').classList.add('active');
+}
+function startTimer() {
+  clearInterval(timerInterval);
+  timer = 0;
+  timerEl.textContent = timer;
+  timerInterval = setInterval(() => {
+    timer++;
+    timerEl.textContent = timer;
+  }, 1000);
+}
+function stopTimer() {
+  clearInterval(timerInterval);
+}
+function startMode(m) {
+  mode = m;
+  expected = getOrder(m);
+  clicked = [];
+  showAnswerMode = false;
+  seqLine.textContent = 'כאן יופיע רצף התשובה כשתבחרי להציג אותו.';
+  renderChips();
+  setModeLabel();
+  setActiveButtons();
+  refresh();
+  updateStats();
+  startTimer();
+  const names = {
+    pre: 'תחילית: שורש ← שמאל ← ימין',
+    in: 'אמצעית: שמאל ← שורש ← ימין',
+    post: 'סופית: שמאל ← ימין ← שורש'
+  };
+  setStatus(`נבחרה סריקה <strong>${names[m]}</strong><br>זהו עץ בינארי מסוג <strong>${SHAPES[currentShape]}</strong>. לחצי עכשיו על הצומת הראשון בסדר הנכון.`, '');
+}
+function clickNode(value) {
+  if (!mode) {
+    setStatus('צריך לבחור קודם סוג סריקה.', 'bad');
+    return;
+  }
+  if (clicked.includes(value)) {
+    setStatus('על אותו צומת לא לוחצים פעמיים.', 'bad');
+    refresh(value);
+    return;
+  }
+  const need = expected[clicked.length];
+  if (value === need) {
+    clicked.push(value);
+    score += 10;
+    renderChips();
+    refresh();
+    if (clicked.length === expected.length) {
+      streak++;
+      score += 20;
+      stopTimer();
+      setStatus(`כל הכבוד! השלמת את כל הסריקה נכון 🎉<br><strong>${expected.join(' ← ')}</strong>`, 'good');
+    } else {
+      setStatus('נכון! המשיכי לצומת הבא.', 'good');
+    }
+  } else {
+    streak = 0;
+    score = Math.max(0, score - 5);
+    setStatus(`לא נכון. בחרת <strong>${value}</strong>, ובשלב הזה הצומת הנכון הוא <strong>${need}</strong>.`, 'bad');
+    refresh(value);
+  }
+  updateStats();
+}
+function buildAndRenderNewTree() {
+  root = buildTree(currentLevel);
+  assignPositions();
+  draw();
+  expected = mode ? getOrder(mode) : [];
+  clicked = [];
+  showAnswerMode = false;
+  seqLine.textContent = 'כאן יופיע רצף התשובה כשתבחרי להציג אותו.';
+  renderChips();
+  setLevelLabel();
+  setActiveButtons();
+  updateStats();
+  if (mode) {
+    startMode(mode);
+  } else {
+    setStatus('נוצר עץ בינארי חדש. בחרי עכשיו סוג סריקה.', '');
+  }
+}
+function resetTry() {
+  clicked = [];
+  showAnswerMode = false;
+  seqLine.textContent = 'כאן יופיע רצף התשובה כשתבחרי להציג אותו.';
+  renderChips();
+  refresh();
+  if (mode) startTimer();
+  updateStats();
+  setStatus(mode ? 'הניסיון נוקה. אפשר להתחיל שוב על אותו עץ בינארי.' : 'בחרי סוג סריקה כדי להתחיל.', '');
+}
+function showAnswer() {
+  if (!mode) {
+    setStatus('בחרי קודם סוג סריקה.', 'bad');
+    return;
+  }
+  showAnswerMode = true;
+  seqLine.innerHTML = `התשובה: <strong>${expected.join(' ← ')}</strong>`;
+  refresh();
+}
+function hideAnswer() {
+  showAnswerMode = false;
+  seqLine.textContent = 'התשובה הוסתרה.';
+  refresh();
+}
+function setLevel(level) {
+  currentLevel = level;
+  buildAndRenderNewTree();
+}
+
+document.getElementById('preBtn').addEventListener('click', () => startMode('pre'));
+document.getElementById('inBtn').addEventListener('click', () => startMode('in'));
+document.getElementById('postBtn').addEventListener('click', () => startMode('post'));
+document.getElementById('newBtn').addEventListener('click', buildAndRenderNewTree);
+document.getElementById('resetBtn').addEventListener('click', resetTry);
+document.getElementById('answerBtn').addEventListener('click', showAnswer);
+document.getElementById('hideBtn').addEventListener('click', hideAnswer);
+document.getElementById('easyBtn').addEventListener('click', () => setLevel('easy'));
+document.getElementById('mediumBtn').addEventListener('click', () => setLevel('medium'));
+document.getElementById('hardBtn').addEventListener('click', () => setLevel('hard'));
+
+buildAndRenderNewTree();
+</script>
+</body>
+</html>
